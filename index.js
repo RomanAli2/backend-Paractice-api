@@ -1,57 +1,55 @@
 const express = require("express");
+const cors = require("cors");
 const fs = require("fs");
 
 const app = express();
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
-
+const PORT = 5000;
 const FILE = "./users.json";
 
+app.use(cors());
+app.use(express.json());
+app.use(express.urlencoded({ extended: false }));
 
+// read function
 const getUsers = () => {
   const data = fs.readFileSync(FILE, "utf-8");
   return JSON.parse(data);
 };
 
+// write function
 const saveUsers = (users) => {
   fs.writeFileSync(FILE, JSON.stringify(users, null, 2));
 };
 
-
-app.get("/users", (req, res) => {
+// GET
+app.get("/", (req, res) => {
   const users = getUsers();
   res.json(users);
 });
 
-
-app.post("/users", (req, res) => {
+// POST
+app.post("/post", (req, res) => {
   const users = getUsers();
+  const newUser = req.body;
 
-  const newUser = {
-    id: users.length ? users[users.length - 1].id + 1 : 1,
-    ...req.body,
-  };
+  const userWithId = { ...newUser, id: users.length + 1 };
+  users.push(userWithId);
 
-  users.push(newUser);
   saveUsers(users);
 
-  res.status(201).json(newUser);
+  res.json({ message: "User added", user: userWithId });
 });
 
-app.delete("/users/:id", (req, res) => {
+// DELETE ✅ fixed
+app.delete("/delete/:id", (req, res) => {
   const users = getUsers();
-  const id = parseInt(req.params.id);
+  const id = Number(req.params.id);
 
-  const newUsers = users.filter(u => u.id !== id);
-
-  if (users.length === newUsers.length) {
-    return res.status(404).json({ message: "User not found" });
-  }
+  const newUsers = users.filter(user => user.id !== id);
 
   saveUsers(newUsers);
-  res.json({ message: "Deleted successfully" });
+
+  res.json({ message: "User deleted" });
 });
 
-app.listen(3000, () => {
-  console.log("Server running on http://localhost:3000");
-});
+app.listen(PORT, () => console.log("Server running on port " + PORT));
